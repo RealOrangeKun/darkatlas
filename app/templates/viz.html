@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DarkAtlas Asset Visualization Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/dist/vis-network.min.js"></script>
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+body {
+    font-family: 'Outfit', sans-serif;
+    background: radial-gradient(circle at center, #11141c 0%, #08090c 100%);
+    color: #f8fafc;
+    height: 100vh;
+    overflow: hidden;
+}
+#login-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at center, #11141c 0%, #08090c 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+.glass-card {
+    background: rgba(20, 22, 28, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    text-align: center;
+}
+h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.subtitle {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+.form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-bottom: 8px;
+}
+input, select {
+    width: 100%;
+    background: rgba(8, 9, 12, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+input:focus, select:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+.btn {
+    width: 100%;
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 14px;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+.btn:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.btn:active {
+    transform: translateY(1px);
+}
+.error-msg {
+    color: #f87171;
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+}
+#app-container {
+    display: grid;
+    grid-template-columns: 320px 1fr 360px;
+    height: 100vh;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+.sidebar {
+    background: rgba(14, 16, 22, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    z-index: 10;
+}
+.right-panel {
+    background: rgba(14, 16, 22, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    z-index: 10;
+}
+#network-container {
+    height: 100vh;
+    width: 100%;
+    position: relative;
+}
+.nav-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.logo-title {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.stats-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 16px;
+}
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+}
+.stat-item {
+    background: rgba(8, 9, 12, 0.4);
+    border-radius: 8px;
+    padding: 8px 12px;
+    text-align: center;
+}
+.stat-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: #6366f1;
+}
+.stat-lbl {
+    font-size: 11px;
+    color: #94a3b8;
+    text-transform: uppercase;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+.color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.btn-sec {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.2s ease;
+}
+.btn-sec:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+.panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-bottom: 12px;
+}
+.detail-value {
+    font-size: 15px;
+    font-weight: 500;
+    word-break: break-all;
+    margin-top: 4px;
+}
+.detail-item {
+    margin-bottom: 16px;
+}
+pre {
+    background: rgba(8, 9, 12, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    color: #cbd5e1;
+    margin-top: 4px;
+}
+.tag {
+    display: inline-block;
+    background: rgba(99, 102, 241, 0.15);
+    color: #a5b4fc;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+}
+.placeholder-text {
+    color: #64748b;
+    text-align: center;
+    font-style: italic;
+    margin-top: 40px;
+}
+.relationship-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+.relationship-badge:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+.relationship-direction {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #94a3b8;
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="glass-card">
+        <h2>DarkAtlas</h2>
+        <div class="subtitle">Asset Visualization Hub</div>
+        <form id="login-form">
+            <div class="form-group">
+                <label for="client_id">Client ID</label>
+                <input type="text" id="client_id" required placeholder="Enter client ID">
+            </div>
+            <div class="form-group">
+                <label for="client_secret">Client Secret</label>
+                <input type="password" id="client_secret" required placeholder="Enter client secret">
+            </div>
+            <button type="submit" class="btn">Authenticate & Load</button>
+            <div class="error-msg" id="login-error">Invalid Client ID or Client Secret</div>
+        </form>
+    </div>
+</div>
+
+<div id="app-container">
+    <div class="sidebar">
+        <div class="nav-header">
+            <div class="logo-title">DarkAtlas Graph</div>
+            <button class="btn-sec" style="padding: 6px 10px;" onclick="logout()">Logout</button>
+        </div>
+        
+        <div>
+            <div class="panel-title">Filters</div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="search-input">Search Value / Tags</label>
+                <input type="text" id="search-input" placeholder="Type to search..." oninput="applyFilters()">
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="type-filter">Asset Type</label>
+                <select id="type-filter" onchange="applyFilters()">
+                    <option value="">All Types</option>
+                    <option value="domain">Domain</option>
+                    <option value="subdomain">Subdomain</option>
+                    <option value="ip_address">IP Address</option>
+                    <option value="service">Service</option>
+                    <option value="certificate">Certificate</option>
+                    <option value="technology">Technology</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="status-filter">Status</label>
+                <select id="status-filter" onchange="applyFilters()">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="stale">Stale</option>
+                    <option value="archived">Archived</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <div class="panel-title" style="margin-bottom: 0;">Stats</div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-val" id="stat-nodes">0</div>
+                    <div class="stat-lbl">Assets</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="stat-edges">0</div>
+                    <div class="stat-lbl">Edges</div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="panel-title">Legend</div>
+            <div id="legend-list"></div>
+        </div>
+        
+        <button class="btn-sec" onclick="loadGraph()">
+            Refresh Graph Data
+        </button>
+        <button class="btn-sec" onclick="zoomToFit()">
+            Fit Visualizer
+        </button>
+    </div>
+
+    <div id="network-container">
+        <div id="network-status" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #94a3b8; font-size: 16px; font-weight: 500; text-align: center; pointer-events: none; z-index: 5;">
+            Graph is loading...
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="nav-header">
+            <div class="logo-title" style="font-size: 16px;">Asset Details</div>
+        </div>
+        <div id="details-content">
+            <div class="placeholder-text">Click a node in the graph to view its detailed properties and connections.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const storage = {
+    getItem(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (e) {
+            return this[key] || null;
+        }
+    },
+    setItem(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) {
+            this[key] = value;
+        }
+    },
+    removeItem(key) {
+        try {
+            localStorage.removeItem(key);
+        } catch (e) {
+            delete this[key];
+        }
+    }
+};
+
+const COLORS = {
+    domain: '#00f2fe',
+    subdomain: '#38bdf8',
+    ip_address: '#c084fc',
+    service: '#34d399',
+    certificate: '#fbbf24',
+    technology: '#f472b6'
+};
+
+const LEGEND = [
+    { type: 'Domain', color: COLORS.domain },
+    { type: 'Subdomain', color: COLORS.subdomain },
+    { type: 'IP Address', color: COLORS.ip_address },
+    { type: 'Service', color: COLORS.service },
+    { type: 'Certificate', color: COLORS.certificate },
+    { type: 'Technology', color: COLORS.technology }
+];
+
+let network = null;
+let nodesDataset = null;
+let edgesDataset = null;
+let rawNodes = [];
+let rawEdges = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    initLegend();
+    checkAuth();
+    
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const client_id = document.getElementById('client_id').value;
+        const client_secret = document.getElementById('client_secret').value;
+        
+        try {
+            const res = await fetch('/auth/token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ client_id, client_secret })
+            });
+            
+            if (!res.ok) {
+                throw new Error();
+            }
+            
+            const data = await res.json();
+            storage.setItem('darkatlas_token', data.access_token);
+            showApp();
+            loadGraph();
+        } catch (err) {
+            const errDiv = document.getElementById('login-error');
+            errDiv.style.display = 'block';
+        }
+    });
+});
+
+function initLegend() {
+    const list = document.getElementById('legend-list');
+    LEGEND.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="color-dot" style="background-color: ${item.color}"></span><span>${item.type}</span>`;
+        list.appendChild(div);
+    });
+}
+
+function checkAuth() {
+    const token = storage.getItem('darkatlas_token');
+    if (token) {
+        showApp();
+        loadGraph();
+    } else {
+        showLogin();
+    }
+}
+
+function showLogin() {
+    document.getElementById('login-screen').style.opacity = '1';
+    document.getElementById('login-screen').style.visibility = 'visible';
+    document.getElementById('app-container').style.opacity = '0';
+    document.getElementById('app-container').style.visibility = 'hidden';
+}
+
+function showApp() {
+    document.getElementById('login-screen').style.opacity = '0';
+    document.getElementById('login-screen').style.visibility = 'hidden';
+    document.getElementById('app-container').style.opacity = '1';
+    document.getElementById('app-container').style.visibility = 'visible';
+}
+
+function logout() {
+    storage.removeItem('darkatlas_token');
+    if (network) {
+        network.destroy();
+        network = null;
+    }
+    showLogin();
+}
+
+async function loadGraph() {
+    const token = storage.getItem('darkatlas_token');
+    const statusEl = document.getElementById('network-status');
+    statusEl.textContent = 'Fetching graph data...';
+    statusEl.style.display = 'block';
+    try {
+        const res = await fetch('/graph', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (res.status === 401) {
+            logout();
+            return;
+        }
+        
+        if (!res.ok) {
+            throw new Error('HTTP status ' + res.status);
+        }
+        
+        const data = await res.json();
+        rawNodes = data.nodes || [];
+        rawEdges = data.edges || [];
+        
+        if (rawNodes.length === 0) {
+            statusEl.textContent = 'No assets found. Seed the network to view the graph.';
+            statusEl.style.display = 'block';
+            if (network) {
+                network.destroy();
+                network = null;
+            }
+            updateStats(0, 0);
+            return;
+        }
+        
+        renderNetwork(rawNodes, rawEdges);
+        updateStats(rawNodes.length, rawEdges.length);
+    } catch (err) {
+        statusEl.textContent = 'Connection Error: ' + err.message;
+        statusEl.style.display = 'block';
+    }
+}
+
+function updateStats(n, e) {
+    document.getElementById('stat-nodes').textContent = n;
+    document.getElementById('stat-edges').textContent = e;
+}
+
+function renderNetwork(nodes, edges) {
+    const statusEl = document.getElementById('network-status');
+    try {
+        const container = document.getElementById('network-container');
+        
+        const formattedNodes = nodes.map(node => ({
+            id: node.id,
+            label: node.label,
+            color: {
+                background: COLORS[node.type] || '#ffffff',
+                border: '#1e293b',
+                highlight: {
+                    background: COLORS[node.type] || '#ffffff',
+                    border: '#ffffff'
+                }
+            },
+            title: `${node.type}: ${node.label} (${node.status})`
+        }));
+        
+        const formattedEdges = edges.map(edge => ({
+            id: edge.id,
+            from: edge.source,
+            to: edge.target,
+            label: edge.type,
+            font: {
+                color: '#64748b',
+                size: 9,
+                face: 'Outfit'
+            }
+        }));
+        
+        nodesDataset = new vis.DataSet(formattedNodes);
+        edgesDataset = new vis.DataSet(formattedEdges);
+        
+        const data = {
+            nodes: nodesDataset,
+            edges: edgesDataset
+        };
+        
+        const options = {
+            width: '100%',
+            height: '100%',
+            nodes: {
+                shape: 'dot',
+                size: 16,
+                font: {
+                    color: '#f8fafc',
+                    size: 12,
+                    face: 'Outfit'
+                },
+                borderWidth: 2
+            },
+            edges: {
+                width: 1.5,
+                color: {
+                    color: 'rgba(255, 255, 255, 0.15)',
+                    highlight: '#6366f1',
+                    hover: 'rgba(255, 255, 255, 0.3)',
+                    inherit: false
+                },
+                arrows: {
+                    to: {
+                        enabled: true,
+                        scaleFactor: 0.8
+                    }
+                },
+                smooth: {
+                    type: 'cubicBezier',
+                    forceDirection: 'none',
+                    roundness: 0.5
+                }
+            },
+            physics: {
+                stabilization: {
+                    enabled: true,
+                    iterations: 150,
+                    updateInterval: 25
+                },
+                barnesHut: {
+                    gravitationalConstant: -2000,
+                    centralGravity: 0.3,
+                    springConstant: 0.04,
+                    springLength: 95
+                }
+            },
+            interaction: {
+                hover: true,
+                tooltipDelay: 200,
+                selectable: true,
+                selectConnectedEdges: false
+            }
+        };
+        
+        network = new vis.Network(container, data, options);
+        
+        network.on('click', (params) => {
+            if (params.nodes.length > 0) {
+                const nodeId = params.nodes[0];
+                showDetails(nodeId);
+            } else {
+                clearDetails();
+            }
+        });
+        
+        statusEl.style.display = 'none';
+    } catch (err) {
+        statusEl.textContent = 'Render Error: ' + err.message;
+        statusEl.style.display = 'block';
+    }
+}
+
+function showDetails(nodeId) {
+    const node = rawNodes.find(n => n.id === nodeId);
+    if (!node) return;
+    
+    const relatedRels = rawEdges.filter(e => e.source === nodeId || e.target === nodeId);
+    
+    const content = document.getElementById('details-content');
+    
+    let tagsHtml = '';
+    if (node.tags && node.tags.length > 0) {
+        node.tags.forEach(t => {
+            tagsHtml += `<span class="tag">${t}</span>`;
+        });
+    } else {
+        tagsHtml = '<span style="color: #64748b; font-style: italic;">No tags</span>';
+    }
+    
+    let relsHtml = '';
+    if (relatedRels.length > 0) {
+        relatedRels.forEach(rel => {
+            const isSource = rel.source === nodeId;
+            const otherId = isSource ? rel.target : rel.source;
+            const otherNode = rawNodes.find(n => n.id === otherId);
+            const otherLabel = otherNode ? otherNode.label : 'Unknown';
+            const direction = isSource ? 'Outbound' : 'Inbound';
+            
+            relsHtml += `
+                <div class="relationship-badge" onclick="selectNode('${otherId}')">
+                    <div>
+                        <div style="font-weight: 500;">${otherLabel}</div>
+                        <div style="font-size: 10px; color: #94a3b8;">Type: ${rel.type}</div>
+                    </div>
+                    <span class="relationship-direction">${direction}</span>
+                </div>
+            `;
+        });
+    } else {
+        relsHtml = '<div style="color: #64748b; font-style: italic; font-size: 13px;">No direct relationships</div>';
+    }
+    
+    content.innerHTML = `
+        <div class="detail-item">
+            <label>Value</label>
+            <div class="detail-value" style="font-weight: 700; color: ${COLORS[node.type] || '#ffffff'}">${node.label}</div>
+        </div>
+        <div class="detail-item">
+            <label>Asset ID</label>
+            <div class="detail-value" style="font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #94a3b8;">${node.id}</div>
+        </div>
+        <div class="detail-item">
+            <label>Type</label>
+            <div class="detail-value" style="text-transform: capitalize;">${node.type}</div>
+        </div>
+        <div class="detail-item">
+            <label>Status</label>
+            <div class="detail-value" style="text-transform: capitalize; color: ${node.status === 'active' ? '#34d399' : '#f87171'}">${node.status}</div>
+        </div>
+        <div class="detail-item">
+            <label>First Seen</label>
+            <div class="detail-value" style="font-size: 13px;">${new Date(node.first_seen).toLocaleString()}</div>
+        </div>
+        <div class="detail-item">
+            <label>Last Seen</label>
+            <div class="detail-value" style="font-size: 13px;">${new Date(node.last_seen).toLocaleString()}</div>
+        </div>
+        <div class="detail-item">
+            <label>Tags</label>
+            <div style="margin-top: 6px;">${tagsHtml}</div>
+        </div>
+        <div class="detail-item">
+            <label>Metadata</label>
+            <pre>${JSON.stringify(node.metadata, null, 2)}</pre>
+        </div>
+        <div class="detail-item" style="margin-top: 24px;">
+            <div class="panel-title" style="margin-bottom: 8px;">Direct Connections</div>
+            <div>${relsHtml}</div>
+        </div>
+    `;
+}
+
+function selectNode(nodeId) {
+    if (network && nodesDataset.get(nodeId)) {
+        network.selectNodes([nodeId]);
+        showDetails(nodeId);
+        network.focus(nodeId, {
+            scale: 1.2,
+            animation: { duration: 500 }
+        });
+    }
+}
+
+function clearDetails() {
+    document.getElementById('details-content').innerHTML = `
+        <div class="placeholder-text">Click a node in the graph to view its detailed properties and connections.</div>
+    `;
+}
+
+function applyFilters() {
+    if (!network) return;
+    
+    const searchText = document.getElementById('search-input').value.toLowerCase();
+    const typeFilter = document.getElementById('type-filter').value;
+    const statusFilter = document.getElementById('status-filter').value;
+    
+    const filteredNodes = rawNodes.filter(node => {
+        const matchesSearch = node.label.toLowerCase().includes(searchText) || 
+                              (node.tags && node.tags.some(t => t.toLowerCase().includes(searchText)));
+        const matchesType = !typeFilter || node.type === typeFilter;
+        const matchesStatus = !statusFilter || node.status === statusFilter;
+        
+        return matchesSearch && matchesType && matchesStatus;
+    });
+    
+    const filteredNodeIds = new Set(filteredNodes.map(n => n.id));
+    
+    const visibleNodes = [];
+    rawNodes.forEach(node => {
+        if (filteredNodeIds.has(node.id)) {
+            visibleNodes.push({
+                id: node.id,
+                label: node.label,
+                color: {
+                    background: COLORS[node.type] || '#ffffff',
+                    border: '#1e293b',
+                    highlight: {
+                        background: COLORS[node.type] || '#ffffff',
+                        border: '#ffffff'
+                    }
+                },
+                title: `${node.type}: ${node.label} (${node.status})`
+            });
+        }
+    });
+    
+    const visibleEdges = [];
+    rawEdges.forEach(edge => {
+        if (filteredNodeIds.has(edge.source) && filteredNodeIds.has(edge.target)) {
+            visibleEdges.push({
+                id: edge.id,
+                from: edge.source,
+                to: edge.target,
+                label: edge.type,
+                font: {
+                    color: '#64748b',
+                    size: 9,
+                    face: 'Outfit'
+                }
+            });
+        }
+    });
+    
+    nodesDataset.clear();
+    edgesDataset.clear();
+    
+    nodesDataset.add(visibleNodes);
+    edgesDataset.add(visibleEdges);
+    
+    updateStats(visibleNodes.length, visibleEdges.length);
+}
+
+function zoomToFit() {
+    if (network) {
+        network.fit({
+            animation: {
+                duration: 500,
+                easingFunction: 'easeInOutQuad'
+            }
+        });
+    }
+}
+</script>
+</body>
+</html>
